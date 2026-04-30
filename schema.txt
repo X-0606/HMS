@@ -1,0 +1,92 @@
+===========================================
+HMS DATABASE SCHEMA REFERENCE
+===========================================
+
+TABLES (7)
+----------
+
+[CORE]
+
+HOSTEL
+  Hostel_ID       SERIAL          PK
+  Name            VARCHAR(255)    NOT NULL
+  Type            hostel_type     NOT NULL
+  Total_Capacity  INTEGER         default 0
+  Address         TEXT
+
+ADMIN
+  Admin_ID        SERIAL          PK
+  Name            VARCHAR(255)    NOT NULL
+  Email           VARCHAR(255)    UNIQUE NOT NULL
+  Password_Hash   TEXT            NOT NULL
+  Is_Active       BOOLEAN         default true
+
+ROOM
+  Room_ID         SERIAL          PK
+  Hostel_ID       INTEGER         FK -> HOSTEL(Hostel_ID)  ON DELETE CASCADE
+  Room_Number     VARCHAR(50)     NOT NULL
+  Floor           INTEGER
+  Capacity        INTEGER         NOT NULL
+
+STUDENT
+  Student_ID      SERIAL          PK
+  R_No            VARCHAR(50)     UNIQUE NOT NULL
+  Name            VARCHAR(255)    NOT NULL
+  Email           VARCHAR(255)    UNIQUE NOT NULL
+  Phone           VARCHAR(20)
+  Room_ID         INTEGER         FK -> ROOM(Room_ID)  ON DELETE SET NULL
+  Program         program_type
+  Emergency_Contact VARCHAR(20)
+  Guardian_Name   VARCHAR(255)
+  Password_Hash   TEXT            NOT NULL
+  Is_Active       BOOLEAN         default true
+
+[TRANSACTIONAL]
+
+ALLOCATION
+  Allocation_ID   SERIAL              PK
+  Student_ID      INTEGER             FK -> STUDENT(Student_ID)  ON DELETE CASCADE
+  Room_ID         INTEGER             FK -> ROOM(Room_ID)        ON DELETE CASCADE
+  Join_Date       DATE                default CURRENT_DATE
+  Status          allocation_status   default 'Pending'
+
+FEE
+  Fee_ID          SERIAL          PK
+  Student_ID      INTEGER         FK -> STUDENT(Student_ID)  ON DELETE CASCADE
+  Amount          DECIMAL(10,2)   NOT NULL
+  Semester        VARCHAR(50)
+  Payment_Date    DATE
+  Payment_Mode    payment_mode
+  Status          fee_status      default 'Pending'
+
+COMPLAINT
+  Complaint_ID      SERIAL              PK
+  Student_ID        INTEGER             FK -> STUDENT(Student_ID)  ON DELETE CASCADE
+  Resolved_By       INTEGER             FK -> ADMIN(Admin_ID)      ON DELETE SET NULL
+  Description       TEXT                NOT NULL
+  Category          complaint_category
+  Date_Raised       TIMESTAMP           default CURRENT_TIMESTAMP
+  Resolution_Status resolution_status   default 'Pending'
+  Admin_Remark      TEXT
+
+===========================================
+ENUM TYPES (7)
+===========================================
+
+hostel_type        : Boys | Girls | International
+program_type       : B.Tech | M.Tech | PhD | MCA
+allocation_status  : Active | Vacated | Pending
+fee_status         : Paid | Pending | Overdue
+payment_mode       : Online | Cash | Bank Transfer
+complaint_category : Plumbing | Electrical | Internet | Housekeeping | Other
+resolution_status  : Pending | In-Progress | Resolved | Closed
+
+===========================================
+FK DELETE BEHAVIORS
+===========================================
+
+ROOM.Hostel_ID       -> CASCADE  (room deleted if hostel deleted)
+STUDENT.Room_ID      -> SET NULL (student kept, just unassigned)
+ALLOCATION.Student_ID-> CASCADE
+ALLOCATION.Room_ID   -> CASCADE
+COMPLAINT.Resolved_By-> SET NULL (complaint kept if admin deleted)
